@@ -2,7 +2,9 @@ use std::fs;
 
 fn main() {
     let p1_answer = invalid_sum(is_invalid_p1);
+    let p2_answer = invalid_sum(is_invalid_p2);
     println!("P1: {p1_answer:?}");
+    println!("P2: {p2_answer:?}");
 }
 
 fn invalid_sum(invalid_fn: fn(u64) -> bool) -> u64 {
@@ -13,6 +15,22 @@ fn invalid_sum(invalid_fn: fn(u64) -> bool) -> u64 {
         .map(parse_range)
         .flat_map(|range| range.filter(|&id| invalid_fn(id)))
         .sum()
+}
+
+fn is_invalid_p2(id: u64) -> bool {
+    let id_s = id.to_string();
+    let id_bytes = id_s.as_bytes(); // avoid allocation
+    let window_max = id_s.len() / 2;
+
+    // look for repeats of increasing pattern length
+    // can't be longer that 1/2 otherwise it wouldn't repeat
+    for pattern_len in 1..=window_max {
+        let pattern = &id_bytes[0..pattern_len];
+        if id_bytes.chunks(pattern_len).all(|c| c == pattern) {
+            return true; // found a pattern, early exit
+        }
+    }
+    false
 }
 
 fn is_invalid_p1(id: u64) -> bool {
