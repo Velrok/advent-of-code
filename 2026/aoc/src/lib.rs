@@ -1,5 +1,5 @@
 use std::fmt::Debug;
-use std::ops::{Add, Mul, Sub};
+use std::ops::{Add, Sub};
 use std::str::FromStr;
 
 pub fn parse_numbers<T: FromStr>(input: &str) -> Vec<T>
@@ -12,7 +12,7 @@ where
         .collect::<Vec<T>>()
 }
 
-#[derive(Copy, Clone, PartialEq, Eq, PartialOrd)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd)]
 pub struct Point<T> {
     pub x: T,
     pub y: T,
