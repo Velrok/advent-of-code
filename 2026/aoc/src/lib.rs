@@ -1,5 +1,5 @@
 use std::fmt::Debug;
-use std::ops::{Add, Sub};
+use std::ops::{Add, Mul, Sub};
 use std::str::FromStr;
 
 pub fn parse_numbers<T: FromStr>(input: &str) -> Vec<T>
@@ -12,10 +12,40 @@ where
         .collect::<Vec<T>>()
 }
 
-#[derive(Copy, Clone, PartialEq, PartialOrd)]
+#[derive(Copy, Clone, PartialEq, Eq, PartialOrd)]
 pub struct Point<T> {
-    pub(crate) x: T,
-    pub(crate) y: T,
+    pub x: T,
+    pub y: T,
+}
+
+impl<T: From<i8>> Point<T> {
+    pub fn up() -> Self {
+        Point {
+            x: T::from(0),
+            y: T::from(-1),
+        }
+    }
+
+    pub fn down() -> Self {
+        Point {
+            x: T::from(0),
+            y: T::from(1),
+        }
+    }
+
+    pub fn left() -> Self {
+        Point {
+            x: T::from(-1),
+            y: T::from(0),
+        }
+    }
+
+    pub fn right() -> Self {
+        Point {
+            x: T::from(1),
+            y: T::from(0),
+        }
+    }
 }
 
 impl<T: Add<Output = T>> Add for Point<T> {
