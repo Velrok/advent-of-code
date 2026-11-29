@@ -102,6 +102,78 @@ impl_dist_manhattan!(u64 => u64);
 impl_dist_manhattan!(i128 => u128);
 impl_dist_manhattan!(u128 => u128);
 
+pub struct Grid<T> {
+    width: usize,
+    height: usize,
+    data: Vec<T>,
+}
+
+impl<T: Copy> Grid<T> {
+    pub fn from_dense_vec(data: Vec<T>, width: usize) -> Self {
+        let height = data.len() / width;
+        assert_eq!(data.len(), width * height);
+        Grid {
+            width,
+            height,
+            data,
+        }
+    }
+
+    pub fn at(&self, point: Point<isize>) -> Option<T> {
+        if let Some(index) = self.index_from_point(&point) {
+            self.data.get(index).copied()
+        } else {
+            None
+        }
+    }
+
+    pub fn neighbours_4(&self, p: Point<isize>) -> (Option<T>, Option<T>, Option<T>, Option<T>) {
+        (
+            self.at(p + Point::up()),
+            self.at(p + Point::right()),
+            self.at(p + Point::down()),
+            self.at(p + Point::left()),
+        )
+    }
+
+    pub fn neighbours_8(
+        &self,
+        p: Point<isize>,
+    ) -> (
+        Option<T>,
+        Option<T>,
+        Option<T>,
+        Option<T>,
+        Option<T>,
+        Option<T>,
+        Option<T>,
+        Option<T>,
+    ) {
+        (
+            self.at(p + Point::up()),
+            self.at(p + Point::up() + Point::right()),
+            self.at(p + Point::right()),
+            self.at(p + Point::down() + Point::right()),
+            self.at(p + Point::down()),
+            self.at(p + Point::down() + Point::left()),
+            self.at(p + Point::left()),
+            self.at(p + Point::up() + Point::left()),
+        )
+    }
+
+    fn index_from_point(&self, point: &Point<isize>) -> Option<usize> {
+        if point.x < 0
+            || point.y < 0
+            || point.x >= self.width as isize
+            || point.y >= self.height as isize
+        {
+            Option::None
+        } else {
+            Some(point.y as usize * self.width + point.x as usize)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
