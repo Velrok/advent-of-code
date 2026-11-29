@@ -41,15 +41,24 @@ impl<T: Sub<Output = T>> Sub for Point<T> {
 }
 
 macro_rules! impl_dist_manhattan {
+    // we pattern match, ' => ' is a literal here
+    // $point_t is the var name and ty is its type
+    // with ty being rust for type so we expect a type for $point_t
+    // $out_t is the same so its Type => Type
     ($point_t:ty => $out_t:ty) => {
+        // this is then just substitution
         impl Point<$point_t> {
             pub fn dist_manhattan(&self, rhs: Self) -> $out_t {
+                // we do this macro thing because abs_diff isn't a trait
+                // so we can't trait bind the impl
+                // but this allows us to write the same function multiple times
                 self.x.abs_diff(rhs.x) + self.y.abs_diff(rhs.y)
             }
         }
     };
 }
 
+// all the types what implement abs_diff and we may care about for AoC
 impl_dist_manhattan!(usize => usize);
 impl_dist_manhattan!(isize => usize);
 impl_dist_manhattan!(i8 => u8);
