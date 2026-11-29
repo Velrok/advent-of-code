@@ -127,38 +127,25 @@ impl<T: Copy> Grid<T> {
         }
     }
 
-    pub fn neighbours_4(&self, p: Point<isize>) -> (Option<T>, Option<T>, Option<T>, Option<T>) {
-        (
-            self.at(p + Point::up()),
-            self.at(p + Point::right()),
-            self.at(p + Point::down()),
-            self.at(p + Point::left()),
-        )
+    pub fn neighbours_4(&self, p: Point<isize>) -> impl Iterator<Item = (Point<isize>, Option<T>)> {
+        [Point::up(), Point::right(), Point::down(), Point::left()]
+            .into_iter()
+            .map(move |direction| (p + direction, self.at(p + direction)))
     }
 
-    pub fn neighbours_8(
-        &self,
-        p: Point<isize>,
-    ) -> (
-        Option<T>,
-        Option<T>,
-        Option<T>,
-        Option<T>,
-        Option<T>,
-        Option<T>,
-        Option<T>,
-        Option<T>,
-    ) {
-        (
-            self.at(p + Point::up()),
-            self.at(p + Point::up() + Point::right()),
-            self.at(p + Point::right()),
-            self.at(p + Point::down() + Point::right()),
-            self.at(p + Point::down()),
-            self.at(p + Point::down() + Point::left()),
-            self.at(p + Point::left()),
-            self.at(p + Point::up() + Point::left()),
-        )
+    pub fn neighbours_8(&self, p: Point<isize>) -> impl Iterator<Item = (Point<isize>, Option<T>)> {
+        [
+            Point::up(),
+            Point::up() + Point::right(),
+            Point::right(),
+            Point::down() + Point::right(),
+            Point::down(),
+            Point::down() + Point::left(),
+            Point::left(),
+            Point::up() + Point::left(),
+        ]
+        .into_iter()
+        .map(move |direction| (p + direction, self.at(p + direction)))
     }
 
     fn index_from_point(&self, point: &Point<isize>) -> Option<usize> {
@@ -405,33 +392,56 @@ mod tests {
             assert_eq!(g.at(p(0, 3)), None);
         }
 
+        // Drops the positions so tests can focus on the cell values.
+        fn values(
+            neighbours: impl Iterator<Item = (Point<isize>, Option<i32>)>,
+        ) -> Vec<Option<i32>> {
+            neighbours.map(|(_, value)| value).collect()
+        }
+
         #[test]
         fn neighbours_4_in_the_middle() {
             // order: up, right, down, left
             assert_eq!(
-                grid_3x3().neighbours_4(p(1, 1)),
-                (Some(2), Some(6), Some(8), Some(4))
+                values(grid_3x3().neighbours_4(p(1, 1))),
+                [Some(2), Some(6), Some(8), Some(4)]
             );
+        }
+
+        #[test]
+        fn neighbours_4_returns_neighbour_positions() {
+            let positions: Vec<_> = grid_3x3()
+                .neighbours_4(p(1, 1))
+                .map(|(point, _)| point)
+                .collect();
+            assert_eq!(positions, [p(1, 0), p(2, 1), p(1, 2), p(0, 1)]);
         }
 
         #[test]
         fn neighbours_4_at_corner_has_none_off_grid() {
             assert_eq!(
-                grid_3x3().neighbours_4(p(0, 0)),
-                (None, Some(2), Some(4), None)
+                values(grid_3x3().neighbours_4(p(0, 0))),
+                [None, Some(2), Some(4), None]
             );
             assert_eq!(
-                grid_3x3().neighbours_4(p(2, 2)),
-                (Some(6), None, None, Some(8))
+                values(grid_3x3().neighbours_4(p(2, 2))),
+                [Some(6), None, None, Some(8)]
             );
+        }
+
+        #[test]
+        fn neighbours_4_keeps_off_grid_positions() {
+            // off-grid neighbours still yield their position, with a None value
+            let first = grid_3x3().neighbours_4(p(0, 0)).next();
+            assert_eq!(first, Some((p(0, -1), None)));
         }
 
         #[test]
         fn neighbours_4_from_outside_grid() {
             // point just outside still sees the adjacent in-grid cell
             assert_eq!(
-                grid_3x3().neighbours_4(p(-1, 0)),
-                (None, Some(1), None, None)
+                values(grid_3x3().neighbours_4(p(-1, 0))),
+                [None, Some(1), None, None]
             );
         }
 
@@ -439,8 +449,8 @@ mod tests {
         fn neighbours_8_in_the_middle() {
             // order: up, up-right, right, down-right, down, down-left, left, up-left
             assert_eq!(
-                grid_3x3().neighbours_8(p(1, 1)),
-                (
+                values(grid_3x3().neighbours_8(p(1, 1))),
+                [
                     Some(2),
                     Some(3),
                     Some(6),
@@ -449,34 +459,52 @@ mod tests {
                     Some(7),
                     Some(4),
                     Some(1)
-                )
+                ]
+            );
+        }
+
+        #[test]
+        fn neighbours_8_returns_neighbour_positions() {
+            let positions: Vec<_> = grid_3x3()
+                .neighbours_8(p(1, 1))
+                .map(|(point, _)| point)
+                .collect();
+            assert_eq!(
+                positions,
+                [
+                    p(1, 0),
+                    p(2, 0),
+                    p(2, 1),
+                    p(2, 2),
+                    p(1, 2),
+                    p(0, 2),
+                    p(0, 1),
+                    p(0, 0)
+                ]
             );
         }
 
         #[test]
         fn neighbours_8_at_top_left_corner() {
             assert_eq!(
-                grid_3x3().neighbours_8(p(0, 0)),
-                (None, None, Some(2), Some(5), Some(4), None, None, None)
+                values(grid_3x3().neighbours_8(p(0, 0))),
+                [None, None, Some(2), Some(5), Some(4), None, None, None]
             );
         }
 
         #[test]
         fn neighbours_8_at_bottom_right_corner() {
             assert_eq!(
-                grid_3x3().neighbours_8(p(2, 2)),
-                (Some(6), None, None, None, None, None, Some(8), Some(5))
+                values(grid_3x3().neighbours_8(p(2, 2))),
+                [Some(6), None, None, None, None, None, Some(8), Some(5)]
             );
         }
 
         #[test]
         fn neighbours_on_single_cell_grid_are_all_none() {
             let g = Grid::from_dense_vec(vec![42], 1);
-            assert_eq!(g.neighbours_4(p(0, 0)), (None, None, None, None));
-            assert_eq!(
-                g.neighbours_8(p(0, 0)),
-                (None, None, None, None, None, None, None, None)
-            );
+            assert_eq!(values(g.neighbours_4(p(0, 0))), [None; 4]);
+            assert_eq!(values(g.neighbours_8(p(0, 0))), [None; 8]);
         }
     }
 }
