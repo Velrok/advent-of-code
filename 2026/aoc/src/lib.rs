@@ -274,4 +274,209 @@ mod tests {
             assert_eq!(a.dist_manhattan(b), u32::MAX);
         }
     }
+
+    mod point_directions {
+        use super::*;
+
+        #[test]
+        fn up_decreases_y() {
+            assert_eq!(Point::<i32>::up(), Point { x: 0, y: -1 });
+        }
+
+        #[test]
+        fn down_increases_y() {
+            assert_eq!(Point::<i32>::down(), Point { x: 0, y: 1 });
+        }
+
+        #[test]
+        fn left_decreases_x() {
+            assert_eq!(Point::<i32>::left(), Point { x: -1, y: 0 });
+        }
+
+        #[test]
+        fn right_increases_x() {
+            assert_eq!(Point::<i32>::right(), Point { x: 1, y: 0 });
+        }
+
+        #[test]
+        fn opposite_directions_cancel_out() {
+            let zero = Point { x: 0isize, y: 0 };
+            assert_eq!(Point::<isize>::up() + Point::down(), zero);
+            assert_eq!(Point::<isize>::left() + Point::right(), zero);
+        }
+
+        #[test]
+        fn works_for_floats() {
+            assert_eq!(Point::<f64>::left(), Point { x: -1.0, y: 0.0 });
+        }
+    }
+
+    mod point_ops {
+        use super::*;
+
+        #[test]
+        fn add_adds_componentwise() {
+            let a = Point { x: 1, y: 2 };
+            let b = Point { x: 10, y: 20 };
+            assert_eq!(a + b, Point { x: 11, y: 22 });
+        }
+
+        #[test]
+        fn sub_subtracts_componentwise() {
+            let a = Point { x: 10, y: 20 };
+            let b = Point { x: 1, y: 2 };
+            assert_eq!(a - b, Point { x: 9, y: 18 });
+        }
+
+        #[test]
+        fn sub_can_go_negative_for_signed() {
+            let a = Point { x: 1, y: 1 };
+            let b = Point { x: 3, y: 5 };
+            assert_eq!(a - b, Point { x: -2, y: -4 });
+        }
+
+        #[test]
+        fn add_then_sub_roundtrips() {
+            let a = Point { x: 7, y: -3 };
+            let b = Point { x: -4, y: 9 };
+            assert_eq!((a + b) - b, a);
+        }
+
+        #[test]
+        fn equality_and_ordering_derive() {
+            let a = Point { x: 1, y: 2 };
+            assert!(a == Point { x: 1, y: 2 });
+            assert!(a != Point { x: 2, y: 1 });
+            // lexicographic: x first, then y
+            assert!(Point { x: 1, y: 9 } < Point { x: 2, y: 0 });
+        }
+    }
+
+    mod grid {
+        use super::*;
+
+        // 1 2 3
+        // 4 5 6
+        // 7 8 9
+        fn grid_3x3() -> Grid<i32> {
+            Grid::from_dense_vec((1..=9).collect(), 3)
+        }
+
+        fn p(x: isize, y: isize) -> Point<isize> {
+            Point { x, y }
+        }
+
+        #[test]
+        fn from_dense_vec_derives_height() {
+            let g = Grid::from_dense_vec(vec![0; 12], 4);
+            assert_eq!((g.width, g.height), (4, 3));
+        }
+
+        #[test]
+        #[should_panic]
+        fn from_dense_vec_panics_on_ragged_data() {
+            Grid::from_dense_vec(vec![1, 2, 3, 4, 5], 2);
+        }
+
+        #[test]
+        fn at_reads_row_major() {
+            let g = grid_3x3();
+            assert_eq!(g.at(p(0, 0)), Some(1));
+            assert_eq!(g.at(p(2, 0)), Some(3));
+            assert_eq!(g.at(p(0, 1)), Some(4));
+            assert_eq!(g.at(p(2, 2)), Some(9));
+        }
+
+        #[test]
+        fn at_is_none_out_of_bounds() {
+            let g = grid_3x3();
+            assert_eq!(g.at(p(-1, 0)), None);
+            assert_eq!(g.at(p(0, -1)), None);
+            assert_eq!(g.at(p(3, 0)), None);
+            assert_eq!(g.at(p(0, 3)), None);
+        }
+
+        #[test]
+        fn at_respects_width_on_non_square_grid() {
+            // 2 wide, 3 tall: x = 2 must not wrap onto the next row
+            let g = Grid::from_dense_vec(vec![1, 2, 3, 4, 5, 6], 2);
+            assert_eq!(g.at(p(2, 0)), None);
+            assert_eq!(g.at(p(1, 2)), Some(6));
+            assert_eq!(g.at(p(0, 3)), None);
+        }
+
+        #[test]
+        fn neighbours_4_in_the_middle() {
+            // order: up, right, down, left
+            assert_eq!(
+                grid_3x3().neighbours_4(p(1, 1)),
+                (Some(2), Some(6), Some(8), Some(4))
+            );
+        }
+
+        #[test]
+        fn neighbours_4_at_corner_has_none_off_grid() {
+            assert_eq!(
+                grid_3x3().neighbours_4(p(0, 0)),
+                (None, Some(2), Some(4), None)
+            );
+            assert_eq!(
+                grid_3x3().neighbours_4(p(2, 2)),
+                (Some(6), None, None, Some(8))
+            );
+        }
+
+        #[test]
+        fn neighbours_4_from_outside_grid() {
+            // point just outside still sees the adjacent in-grid cell
+            assert_eq!(
+                grid_3x3().neighbours_4(p(-1, 0)),
+                (None, Some(1), None, None)
+            );
+        }
+
+        #[test]
+        fn neighbours_8_in_the_middle() {
+            // order: up, up-right, right, down-right, down, down-left, left, up-left
+            assert_eq!(
+                grid_3x3().neighbours_8(p(1, 1)),
+                (
+                    Some(2),
+                    Some(3),
+                    Some(6),
+                    Some(9),
+                    Some(8),
+                    Some(7),
+                    Some(4),
+                    Some(1)
+                )
+            );
+        }
+
+        #[test]
+        fn neighbours_8_at_top_left_corner() {
+            assert_eq!(
+                grid_3x3().neighbours_8(p(0, 0)),
+                (None, None, Some(2), Some(5), Some(4), None, None, None)
+            );
+        }
+
+        #[test]
+        fn neighbours_8_at_bottom_right_corner() {
+            assert_eq!(
+                grid_3x3().neighbours_8(p(2, 2)),
+                (Some(6), None, None, None, None, None, Some(8), Some(5))
+            );
+        }
+
+        #[test]
+        fn neighbours_on_single_cell_grid_are_all_none() {
+            let g = Grid::from_dense_vec(vec![42], 1);
+            assert_eq!(g.neighbours_4(p(0, 0)), (None, None, None, None));
+            assert_eq!(
+                g.neighbours_8(p(0, 0)),
+                (None, None, None, None, None, None, None, None)
+            );
+        }
+    }
 }
