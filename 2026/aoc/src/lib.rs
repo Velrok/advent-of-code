@@ -108,6 +108,11 @@ pub struct Grid<T> {
     data: Vec<T>,
 }
 
+#[derive(Debug, PartialEq)]
+pub enum GridErrors {
+    PositionOutOfBounds,
+}
+
 impl<T: Copy> Grid<T> {
     pub fn from_dense_vec(data: Vec<T>, width: usize) -> Self {
         let height = data.len() / width;
@@ -124,6 +129,15 @@ impl<T: Copy> Grid<T> {
             self.data.get(index).copied()
         } else {
             None
+        }
+    }
+
+    pub fn set(&mut self, point: Point<isize>, val: T) -> Result<(), GridErrors> {
+        if let Some(index) = self.index_from_point(&point) {
+            self.data[index] = val;
+            Ok(())
+        } else {
+            Err(GridErrors::PositionOutOfBounds)
         }
     }
 
@@ -390,6 +404,64 @@ mod tests {
             assert_eq!(g.at(p(2, 0)), None);
             assert_eq!(g.at(p(1, 2)), Some(6));
             assert_eq!(g.at(p(0, 3)), None);
+        }
+
+        #[test]
+        fn set_overwrites_the_value_at_a_point() {
+            let mut g = grid_3x3();
+            assert_eq!(g.set(p(1, 1), 50), Ok(()));
+            assert_eq!(g.at(p(1, 1)), Some(50));
+        }
+
+        #[test]
+        fn set_only_changes_the_targeted_cell() {
+            let mut g = grid_3x3();
+            g.set(p(2, 0), 0).ok();
+            let all: Vec<_> = (0..3)
+                .flat_map(|y| (0..3).map(move |x| (x, y)))
+                .map(|(x, y)| g.at(p(x, y)))
+                .collect();
+            assert_eq!(all, [1, 2, 0, 4, 5, 6, 7, 8, 9].map(Some));
+        }
+
+        #[test]
+        fn set_is_row_major_on_non_square_grid() {
+            let mut g = Grid::from_dense_vec(vec![0; 6], 2);
+            g.set(p(1, 2), 7).ok();
+            assert_eq!(g.data, [0, 0, 0, 0, 0, 7]);
+        }
+
+        #[test]
+        fn set_reaches_all_four_corners() {
+            let mut g = grid_3x3();
+            for corner in [p(0, 0), p(2, 0), p(0, 2), p(2, 2)] {
+                assert_eq!(g.set(corner, -1), Ok(()));
+                assert_eq!(g.at(corner), Some(-1));
+            }
+        }
+
+        #[test]
+        fn set_out_of_bounds_returns_error() {
+            let mut g = grid_3x3();
+            for outside in [p(-1, 0), p(0, -1), p(3, 0), p(0, 3)] {
+                assert_eq!(g.set(outside, 99), Err(GridErrors::PositionOutOfBounds));
+            }
+        }
+
+        #[test]
+        fn set_out_of_bounds_leaves_grid_unchanged() {
+            let mut g = grid_3x3();
+            g.set(p(3, 0), 99).ok();
+            g.set(p(-1, 0), 99).ok();
+            assert_eq!(g.data, (1..=9).collect::<Vec<_>>());
+        }
+
+        #[test]
+        fn set_does_not_wrap_onto_the_next_row() {
+            // 2 wide: x = 2 would hit index 2 (row 1, x = 0) if width were ignored
+            let mut g = Grid::from_dense_vec(vec![1, 2, 3, 4, 5, 6], 2);
+            assert_eq!(g.set(p(2, 0), 99), Err(GridErrors::PositionOutOfBounds));
+            assert_eq!(g.at(p(0, 1)), Some(3));
         }
 
         // Drops the positions so tests can focus on the cell values.
