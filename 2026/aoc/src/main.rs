@@ -8,7 +8,7 @@ fn main() {
         .try_into()
         .expect("Needs two args <day> <part>");
 
-    let input_file = format!("inputs/day{day}.txt");
+    let input_file = format!("inputs/day{day:02}.txt");
 
     match [day, part] {
         [1, 1] => day01::part1(&input_file),
