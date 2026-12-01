@@ -1,34 +1,28 @@
-use std::{collections::HashMap, fs};
+use std::fs;
 
 use aoc::utils;
 use itertools::{self, Itertools};
 
-pub fn part1(input_file: &str) {
+pub fn part1(input_file: &str) -> i64 {
     let input = &fs::read_to_string(input_file).unwrap();
-    let mut grouped: HashMap<u32, isize> = HashMap::new();
 
-    for number in utils::parse::parse_numbers::<u32>(input) {
-        *grouped.entry(number).or_default() += 1;
-    }
-    let answer = grouped
+    utils::parse::parse_numbers::<u32>(input)
         .iter()
-        .sorted_by_key(|(_id, count)| -*count)
-        .take(3)
-        .fold(1, |acc, (id, _count)| acc * id);
-    println!("{answer}");
+        .counts()
+        .iter()
+        .k_largest_by_key(3, |(_id, count)| **count)
+        .map(|(id, _count)| i64::from(**id))
+        .product::<i64>()
 }
 
-pub fn part2(input_file: &str) {
+pub fn part2(input_file: &str) -> i64 {
     let input = &fs::read_to_string(input_file).unwrap();
-    let mut grouped: HashMap<u32, isize> = HashMap::new();
 
-    for number in utils::parse::parse_numbers::<u32>(input) {
-        *grouped.entry(number).or_default() += 1;
-    }
-    let answer = grouped
+    utils::parse::parse_numbers::<u32>(input)
         .iter()
-        .sorted_by_key(|(_id, count)| *count)
-        .take(3)
-        .fold(1, |acc, (id, _count)| acc * id);
-    println!("{answer}");
+        .counts()
+        .iter()
+        .k_smallest_by_key(3, |(_id, count)| **count)
+        .map(|(id, _count)| i64::from(**id))
+        .product::<i64>()
 }

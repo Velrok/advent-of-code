@@ -10,9 +10,11 @@ fn main() {
 
     let input_file = format!("inputs/day{day:02}.txt");
 
-    match [day, part] {
+    let answer = match [day, part] {
         [1, 1] => day01::part1(&input_file),
         [1, 2] => day01::part2(&input_file),
-        _ => eprintln!("No solution for day {day} part {part}"),
-    }
+        _ => panic!("No solution for day {day} part {part}"),
+    };
+
+    println!("Day {day:02} P{part:02} -> {answer}");
 }
