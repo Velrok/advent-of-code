@@ -1,7 +1,7 @@
-pub fn part1() {
+pub fn part1(input_file: &str) {
     todo!()
 }
 
-pub fn part2() {
+pub fn part2(input_file: &str) {
     todo!()
 }
