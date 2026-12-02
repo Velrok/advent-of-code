@@ -1,4 +1,5 @@
 mod day01;
+mod day02;
 
 fn main() {
     let [day, part]: [usize; 2] = std::env::args()
