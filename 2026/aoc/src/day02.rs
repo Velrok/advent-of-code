@@ -11,11 +11,48 @@
 // p_t = g = 3
 // p_t - p_c = 0 -> special case (can't stand still) -> 6 steps
 
+use std::fs;
+
+use itertools::Itertools;
+
 type Pos = i8;
 
 fn steps(start: Pos, dest: Pos) -> i8 {
     let diff = dest - start;
     if diff <= 0 { 6 + diff } else { diff }
+}
+
+pub fn part1(input_file: &str) -> i64 {
+    let mut instructions = parse_instructions(input_file);
+    instructions.insert(0, 0); // we start at r
+
+    instructions
+        .into_iter()
+        .tuple_windows()
+        .fold(0, |total_step_count, (curr_p, next_p)| {
+            total_step_count + (steps(curr_p, next_p) as i64)
+        })
+}
+
+fn parse_instructions(input: &str) -> Vec<Pos> {
+    fs::read_to_string(input)
+        .unwrap_or_else(|err| panic!("expected input file at {input}: {err}"))
+        .trim_end()
+        .chars()
+        .map(|line| match line {
+            'r' => 0,
+            'o' => 1,
+            'y' => 2,
+            'g' => 3,
+            'b' => 4,
+            'v' => 5,
+            other => panic!("unexpected input: {other:?}"),
+        })
+        .collect()
+}
+
+pub fn part2(input_file: &str) -> i64 {
+    todo!()
 }
 
 #[cfg(test)]

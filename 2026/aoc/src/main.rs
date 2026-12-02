@@ -14,6 +14,10 @@ fn main() {
     let answer = match [day, part] {
         [1, 1] => day01::part1(&input_file),
         [1, 2] => day01::part2(&input_file),
+
+        [2, 1] => day02::part1(&input_file),
+        [2, 2] => day02::part2(&input_file),
+
         _ => panic!("No solution for day {day} part {part}"),
     };
 
