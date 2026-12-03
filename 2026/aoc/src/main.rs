@@ -1,5 +1,6 @@
 mod day01;
 mod day02;
+mod day03;
 
 fn main() {
     let [day, part]: [usize; 2] = std::env::args()
@@ -17,6 +18,9 @@ fn main() {
 
         [2, 1] => day02::part1(&input_file),
         [2, 2] => day02::part2(&input_file),
+
+        [3, 1] => day03::part1(&input_file),
+        [3, 2] => day03::part2(&input_file),
 
         _ => panic!("No solution for day {day} part {part}"),
     };
