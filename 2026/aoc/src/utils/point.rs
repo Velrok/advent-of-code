@@ -1,6 +1,6 @@
 use std::ops::{Add, Sub};
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd)]
+#[derive(Ord, Hash, Debug, Copy, Clone, PartialEq, Eq, PartialOrd)]
 pub struct Point<T> {
     pub x: T,
     pub y: T,
