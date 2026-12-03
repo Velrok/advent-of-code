@@ -51,8 +51,18 @@ fn parse_instructions(input: &str) -> Vec<Pos> {
         .collect()
 }
 
-pub fn part2(input_file: &str) -> i64 {
-    todo!()
+pub fn part2(input: &str) -> i64 {
+    let mut instructions = parse_instructions(input);
+    instructions.insert(0, 0); // we start at r
+
+    instructions
+        .into_iter()
+        .sorted_by_key(|instr| if *instr == 0 { 6 } else { *instr })
+        .rev()
+        .tuple_windows()
+        .fold(0, |total_step_count, (curr_p, next_p)| {
+            total_step_count + (steps(curr_p, next_p) as i64)
+        })
 }
 
 #[cfg(test)]
